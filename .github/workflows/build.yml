@@ -19,9 +19,13 @@ jobs:
         run: |
           xcodebuild -list -project "Obj-C/AdGem-ObjC.xcodeproj"
           xcodebuild -list -project "Swift/AdGemTester.xcodeproj"
+          xcodebuild -list -project "SwiftUI/AdGemSwiftUI.xcodeproj"
 
       - name: Build Objective-C project
         run: /usr/bin/xcodebuild -project "Obj-C/AdGem-ObjC.xcodeproj" -scheme "AdGem-ObjC" -destination 'generic/platform=iOS Simulator' build
 
       - name: Build Swift project
         run: /usr/bin/xcodebuild -project "Swift/AdGemTester.xcodeproj" -scheme "AdGemTester" -destination 'generic/platform=iOS Simulator' build
+
+      - name: Build SwiftUI project
+        run: /usr/bin/xcodebuild -project "SwiftUI/AdGemSwiftUI.xcodeproj" -scheme "AdGemSwiftUI" -destination 'generic/platform=iOS Simulator' build

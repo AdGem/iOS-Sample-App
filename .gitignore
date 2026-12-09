@@ -40,8 +40,7 @@ playground.xcworkspace
 # Package.pins
 .build/
 
-# This is a dogfooding demo app: it tracks the SDK's `main` branch and should
-# always build against the latest AdGem SDK, so the resolved pin is not committed.
+# Each project pins an exact SDK version, which is all Xcode needs to resolve it.
 Package.resolved
 
 # CocoaPods
