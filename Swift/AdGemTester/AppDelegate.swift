@@ -9,28 +9,19 @@
 import UIKit
 import AdGemSdk
 
-extension Notification.Name {
-  /// Posted whenever the stored coin balance changes so any visible screen can refresh.
-  static let adGemCoinsUpdated = Notification.Name("AdGemCoinsUpdated")
-}
-
 @main
-class AppDelegate: UIResponder, UIApplicationDelegate, AdGemDelegate {
+class AppDelegate: UIResponder, UIApplicationDelegate {
 
   var window: UIWindow?
 
-  internal func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-    // 1. Set the delegate and initialize the SDK as early as possible.
-    //    initialize() does not hit the network.
-    AdGem.delegate = self
-    AdGem.initialize(configuration: AdGemConfiguration(appId: "1"))
-
-    // Persist a stable player id across launches.
+  /// The player every show passes to the SDK.
+  static let player: AdGemPlayerMetadata = {
+    // Persist a stable player id across launches. Player ids are lowercase.
     let playerId: String = {
       if let storedId = UserDefaults.standard.string(forKey: "AdGem-UserId") {
-          return storedId
+          return storedId.lowercased()
       }
-      let newId = UUID().uuidString
+      let newId = UUID().uuidString.lowercased()
       UserDefaults.standard.set(newId, forKey: "AdGem-UserId")
       return newId
     }()
@@ -39,9 +30,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, AdGemDelegate {
     formatter.dateFormat = "yyyy/MM/dd HH:mm"
     let createdAt = formatter.date(from: "2016/10/08 22:31") ?? Date()
 
-    // 2. Once the player's identity is known, build the metadata and set the
-    //    player. This starts the session and makes the offerwall available.
-    let metaData = AdGemPlayerMetadata.Builder(playerId: playerId)
+    return AdGemPlayerMetadata.Builder(playerId: playerId)
       .age(20)
       .gender(.male)
       .level(5)
@@ -55,41 +44,17 @@ class AppDelegate: UIResponder, UIApplicationDelegate, AdGemDelegate {
       .customField4("custom_field_4")
       .customField5("custom_field_5")
       .build()
+  }()
 
-    AdGem.setPlayer(metaData)
+  internal func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+    // 1. Configure the SDK once, at launch, with the listener that hears every
+    //    event. configure() does not hit the network.
+    AdGem.configure(appId: "1", listener: AdGemEvents.shared)
+
+    // 2. Once the player's identity is known, prepare their session so the first
+    //    show opens faster. Every show passes the player again.
+    AdGem.prepare(player: AppDelegate.player)
 
     return true
   }
-  
-  func applicationWillTerminate(_ application: UIApplication) {
-    // Called when the application is about to terminate. Save data if appropriate. See also applicationDidEnterBackground:.
-  }
-  
-  func offerwallRewardReceived(amount: Int) {
-    print("AdGem Reward User from offerwall.")
-    let coins = UserDefaults.standard.integer(forKey: "coins")
-    UserDefaults.standard.set(coins + amount, forKey: "coins")
-    // The reward can arrive after the offerwall has closed and the screen has
-    // already appeared, so tell any visible screen to refresh its balance.
-    NotificationCenter.default.post(name: .adGemCoinsUpdated, object: nil)
-  }
-  
-  func offerwallLoadingStarted() {
-    print("AdGem Offerwall Started Loading.")
-  }
-  
-  func offerwallLoadingFinished() {
-    print("AdGem Offerwall Finished Loading.")
-  }
-  
-  func offerwallLoadingFailed(error: Error) {
-    print("AdGem Offerwall Failed to Load: \(error.localizedDescription)")
-  }
-  
-  func offerwallClosed() {
-    print("AdGem Offerwall Closed")
-  }
-  
-  
 }
-
