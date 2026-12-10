@@ -4,36 +4,31 @@
 [![Release](https://github.com/AdGem/iOS-Sample-App/actions/workflows/release.yml/badge.svg)](https://github.com/AdGem/iOS-Sample-App/actions/workflows/release.yml)
 [![semantic-release: angular](https://img.shields.io/badge/semantic--release-angular-e10079?logo=semantic-release)](https://github.com/semantic-release/semantic-release)
 
-A sample app demonstrating the integration and usage of the AdGem SDK for iOS.
+Sample apps demonstrating the integration and usage of the AdGem SDK for iOS.
 
 ## Project Structure
 
-This repository contains two sample applications:
+This repository contains the same integration three times:
 
-1. **Objective-C Sample App**
-   - Located in the `Obj-C` directory
-   - Project name: `AdGem-ObjC`
-
-2. **Swift Sample App**
+1. **Swift (UIKit) Sample App**
    - Located in the `Swift` directory
    - Project name: `AdGemTester`
 
+2. **SwiftUI Sample App**
+   - Located in the `SwiftUI` directory
+   - Project name: `AdGemSwiftUI`
+
+3. **Objective-C Sample App**
+   - Located in the `Obj-C` directory
+   - Project name: `AdGem-ObjC`
+
 ## Setup Instructions
 
-Both sample apps consume the AdGem SDK via Swift Package Manager. Xcode resolves
+All three sample apps consume the AdGem SDK via Swift Package Manager. Xcode resolves
 the package automatically on open — there is no separate install step.
 
-### Objective-C
-
-1. Navigate to the `Obj-C` directory
-2. Open `AdGem-ObjC.xcodeproj` in Xcode
-3. Wait for Xcode to resolve the Swift package dependencies
-4. Build and run the project
-
-### Swift
-
-1. Navigate to the `Swift` directory
-2. Open `AdGemTester.xcodeproj` in Xcode
+1. Navigate to the app's directory (`Swift`, `SwiftUI` or `Obj-C`)
+2. Open its `.xcodeproj` in Xcode
 3. Wait for Xcode to resolve the Swift package dependencies
 4. Build and run the project
 
@@ -47,7 +42,7 @@ The sample apps demonstrate how to integrate and use the AdGem SDK. Here's a bas
     import AdGemSdk
     ```
 
-2. Implement the `AdGemDelegate` protocol in your `AppDelegate`:
+2. Adopt the `AdGemDelegate` protocol in your `AppDelegate`:
 
     ```swift
     class AppDelegate: UIResponder, UIApplicationDelegate, AdGemDelegate {
@@ -55,68 +50,126 @@ The sample apps demonstrate how to integrate and use the AdGem SDK. Here's a bas
     }
     ```
 
-3. Initialize the AdGem SDK in the `application(_:didFinishLaunchingWithOptions:)` method:
+3. In `application(_:didFinishLaunchingWithOptions:)`, set the delegate and initialize the SDK
+   with your App ID. `initialize` does not hit the network:
 
     ```swift
-    func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-      AdGem.delegate = self
-      AdGem.startSession(appId: YOUR_APP_ID, usesStandardVideo: false, usesRewardedVideo: true, usesOfferwall: true)
-      return true
+    AdGem.delegate = self
+    AdGem.initialize(configuration: AdGemConfiguration(appId: "YOUR_APP_ID"))
+    ```
+
+4. Once the player's identity is known, build the player metadata and set the player. This
+   starts the session and makes the offerwall available:
+
+    ```swift
+    let metaData = AdGemPlayerMetadata.Builder(playerId: playerId)
+      .age(20)
+      .gender(.male)
+      .level(5)
+      .build()
+
+    AdGem.setPlayer(metaData)
+    ```
+
+5. Show the offerwall, for example from a button:
+
+    ```swift
+    AdGem.showOfferwall()
+    ```
+
+6. Implement the delegate methods you need. All of them are optional:
+
+    ```swift
+    func offerwallLoadingStarted() {
+        // The offerwall started loading
+    }
+
+    func offerwallLoadingFinished() {
+        // The offerwall finished loading
+    }
+
+    func offerwallLoadingFailed(error: Error) {
+        // The offerwall failed to load
+    }
+
+    func offerwallRewardReceived(amount: Int) {
+        // Reward the player
+    }
+
+    func offerwallClosed() {
+        // The offerwall was closed
     }
     ```
 
-4. Implement the required delegate methods to handle AdGem events:
+### SwiftUI
 
-    ```swift
-    func adGemDidFinishingCaching() {
-        // Handle caching completion
-    }
+A SwiftUI app keeps the same `AppDelegate` and attaches it with
+`@UIApplicationDelegateAdaptor`, so the SDK is initialized and the player set at launch exactly
+as above:
 
-    func adGemVideoAdStartedPlaying() {
-        // Handle video ad start
-    }
+```swift
+@main
+struct MyApp: App {
+  @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
-    func adGemVideoAdFinishedPlaying(cancelled: Bool) {
-        // Handle video ad finish
+  var body: some Scene {
+    WindowGroup {
+      ContentView()
     }
+  }
+}
+```
 
-    func adGemVideoFailedToLoad(errorMessage: String) {
-        // Handle video load failure
-    }
+Views call `AdGem.showOfferwall()` from a `Button`. The sample stores the coin balance in
+`UserDefaults` and reads it with `@AppStorage`, so the balance on screen refreshes when a reward
+arrives.
 
-    func adGemRewardUser(amount: Int) {
-        // Handle user reward
-    }
+### Objective-C
 
-    func adGemOfferwallStartedLoading() {
-        // Handle offerwall start
-    }
+The same API is available from Objective-C:
 
-    func adGemOfferwallFinishedLoading() {
-        // Handle offerwall load completion
-    }
+```objc
+@import AdGemSdk;
 
-    func adGemOfferwallFailedToLoad(error: Error) {
-        // Handle offerwall load failure
-    }
+AdGem.delegate = self;
+[AdGem initializeWithConfiguration:[[AdGemConfiguration alloc] initWithAppId:@"YOUR_APP_ID"]];
 
-    func adGemOfferwallClosed() {
-        // Handle offerwall close
-    }
-    ```
+AdGemPlayerMetadata *metaData = [[[[[[Builder alloc] initWithPlayerId:playerId]
+    age:20]
+    gender:AdGemGenderMale]
+    level:5]
+    build];
+[AdGem setPlayer:metaData];
+
+[AdGem showOfferwall];
+```
+
+## Upgrading from 2.x
+
+| 2.x | 3.x |
+| --- | --- |
+| `AdGem.startSession(appId:usesStandardVideo:usesRewardedVideo:usesOfferwall:)` | `AdGem.initialize(configuration: AdGemConfiguration(appId:))`, then `AdGem.setPlayer(_:)` |
+| `AdGem.setPlayerMetaData(metaData:)` | `AdGem.setPlayer(_:)` |
+| `AdGemPlayerMetadata.Builder.initWithPlayerId(playerId:)` | `AdGemPlayerMetadata.Builder(playerId:)`; the setters drop their argument labels |
+| `adGemRewardUser(amount:)` | `offerwallRewardReceived(amount:)` |
+| `adGemOfferwallStartedLoading()` | `offerwallLoadingStarted()` |
+| `adGemOfferwallFinishedLoading()` | `offerwallLoadingFinished()` |
+| `adGemOfferwallFailedToLoad(error:)` | `offerwallLoadingFailed(error:)` |
+| `adGemOfferwallClosed()` | `offerwallClosed()` |
+| Standard and rewarded video, and their delegate methods | Removed |
 
 ## Features Demonstrated
 
-- Integration of AdGem SDK
-- Handling of video ads (rewarded and standard)
-- Implementation of offerwall functionality
-- User reward management
+- Initializing the AdGem SDK and setting the player
+- Showing the offerwall
+- Rewarding the player and keeping the balance on screen up to date
+- The same integration in Swift (UIKit), SwiftUI and Objective-C
 
 ## Requirements
 
 - iOS 15.0+
-- Xcode 14.0+
-- Swift 5.0+ (for Swift project)
+- Xcode 16.0+
+- Swift 5.0+ (for the Swift and SwiftUI projects)
 
 ## Dependencies
 
@@ -124,7 +177,6 @@ The project uses Swift Package Manager for dependency management. The main depen
 
 - **AdGem SDK** — [`github.com/AdGem/ios-sdk-package`](https://github.com/AdGem/ios-sdk-package)
 
-As a dogfooding demo app, both projects track the SDK package's `main` branch so
-they always build against the latest AdGem SDK. Xcode resolves the package
-automatically when you open either project; `Package.resolved` is intentionally
-not committed so each build picks up the newest release.
+All three projects pin the same exact released version of the SDK, so the samples always build
+against an API publishers can download. `Package.resolved` is not committed; Xcode resolves the
+pinned version when you open a project.
