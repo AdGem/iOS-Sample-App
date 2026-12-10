@@ -8,55 +8,43 @@
 
 #import "ViewController.h"
 #import "AppDelegate.h"
+#import "AdGemEvents.h"
 @import AdGemSdk;
 
 @interface ViewController ()
 
 @property (weak, nonatomic) IBOutlet UILabel *versionLabel;
-@property (weak, nonatomic) IBOutlet UILabel *rewardLabel;
+@property (weak, nonatomic) IBOutlet UILabel *eventLabel;
 
-/// Token for the coin-update observer, removed on dealloc.
-@property (strong, nonatomic) id coinsObserver;
+/// Token for the event observer, removed on dealloc.
+@property (strong, nonatomic) id eventObserver;
 
 @end
 
 @implementation ViewController
 
 - (void)dealloc {
-    if (_coinsObserver != nil) {
-        [[NSNotificationCenter defaultCenter] removeObserver:_coinsObserver];
+    if (_eventObserver != nil) {
+        [[NSNotificationCenter defaultCenter] removeObserver:_eventObserver];
     }
 }
 
 - (void)viewDidLoad {
     [super viewDidLoad];
-    // Do any additional setup after loading the view, typically from a nib.
     self.versionLabel.text = [NSString stringWithFormat:@"iOS - V%@", AdGem.sdkVersion];
 
-    // Refresh the balance whenever a reward is granted, even while this screen
-    // is already visible (the reward callback can land after viewDidAppear has
-    // already run).
     __weak typeof(self) weakSelf = self;
-    self.coinsObserver = [[NSNotificationCenter defaultCenter] addObserverForName:AdGemCoinsUpdatedNotification
+    self.eventObserver = [[NSNotificationCenter defaultCenter] addObserverForName:AdGemEventReceivedNotification
                                                                           object:nil
                                                                            queue:[NSOperationQueue mainQueue]
                                                                       usingBlock:^(NSNotification * _Nonnull note) {
-        [weakSelf refreshRewardLabel];
+        weakSelf.eventLabel.text = note.object;
     }];
 }
 
-- (void)viewDidAppear:(BOOL)animated {
-    [super viewDidAppear:animated];
-    [self refreshRewardLabel];
-}
-
-- (void)refreshRewardLabel {
-    NSInteger coins = [NSUserDefaults.standardUserDefaults integerForKey:@"coins"];
-    self.rewardLabel.text = [NSString stringWithFormat:@"%ld coins", (long)coins];
-}
-
 - (IBAction)showOfferwallTapped:(id)sender {
-    [AdGem showOfferwall];
+    // 3. Show the wall over this screen, for the player.
+    [AdGem showOfferwallFrom:self player:AppDelegate.player];
 }
 
 

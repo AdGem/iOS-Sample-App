@@ -34,141 +34,147 @@ the package automatically on open — there is no separate install step.
 
 ## Basic Usage
 
-The sample apps demonstrate how to integrate and use the AdGem SDK. Here's a basic overview of the integration process:
+The SDK has three calls: **configure** once at launch, **show** the offerwall for a player,
+and **close** on logout. What happens arrives on one listener.
 
-1. Import the AdGem SDK in your `AppDelegate`:
+1. Write a listener: an object that lives as long as the app. The SDK holds it strongly until
+   `close()` and calls it on the main thread:
 
     ```swift
     import AdGemSdk
+
+    @MainActor
+    final class AdGemEvents: NSObject, @preconcurrency AdGemEventListener {
+        static let shared = AdGemEvents()
+
+        func offerwallEvent(_ event: AdGemEvent) {
+            switch event.kind {
+            case .offerwallOpened:
+                break // The wall is on screen: pause your media
+            case .offerwallLoaded:
+                break // The wall listed event.count offers
+            case .offerwallClosed:
+                break // Refresh the player's balance from your server
+            case .offerwallFailed, .sessionFailed:
+                print("AdGem: \(event)")
+            @unknown default:
+                break
+            }
+        }
+    }
     ```
 
-2. Adopt the `AdGemDelegate` protocol in your `AppDelegate`:
+2. Configure the SDK once, at launch, in `application(_:didFinishLaunchingWithOptions:)`.
+   `configure` does not hit the network:
 
     ```swift
-    class AppDelegate: UIResponder, UIApplicationDelegate, AdGemDelegate {
-      // ...
-    }
+    AdGem.configure(appId: "YOUR_APP_ID", listener: AdGemEvents.shared)
     ```
 
-3. In `application(_:didFinishLaunchingWithOptions:)`, set the delegate and initialize the SDK
-   with your App ID. `initialize` does not hit the network:
+3. Build the player. Optionally, prepare their session as soon as you know them, so the first
+   show opens faster:
 
     ```swift
-    AdGem.delegate = self
-    AdGem.initialize(configuration: AdGemConfiguration(appId: "YOUR_APP_ID"))
+    let player = AdGemPlayerMetadata.Builder(playerId: "player-8f3a2c")
+        .age(20)
+        .gender(.male)
+        .level(5)
+        .build()
+
+    AdGem.prepare(player: player)
     ```
 
-4. Once the player's identity is known, build the player metadata and set the player. This
-   starts the session and makes the offerwall available:
+4. Show the offerwall from the screen the player is on, for example from a button. The player
+   goes with every show:
 
     ```swift
-    let metaData = AdGemPlayerMetadata.Builder(playerId: playerId)
-      .age(20)
-      .gender(.male)
-      .level(5)
-      .build()
-
-    AdGem.setPlayer(metaData)
+    AdGem.showOfferwall(from: self, player: player)
     ```
 
-5. Show the offerwall, for example from a button:
+5. On logout, call `AdGem.close()`. It releases the listener: configure again at the next login.
 
-    ```swift
-    AdGem.showOfferwall()
-    ```
-
-6. Implement the delegate methods you need. All of them are optional:
-
-    ```swift
-    func offerwallLoadingStarted() {
-        // The offerwall started loading
-    }
-
-    func offerwallLoadingFinished() {
-        // The offerwall finished loading
-    }
-
-    func offerwallLoadingFailed(error: Error) {
-        // The offerwall failed to load
-    }
-
-    func offerwallRewardReceived(amount: Int) {
-        // Reward the player
-    }
-
-    func offerwallClosed() {
-        // The offerwall was closed
-    }
-    ```
+Rewards are not reported on the device: AdGem sends them to your server as
+[postbacks](https://docs.adgem.com/docs/integrate/reward-mechanism/postbacks-v3), and your app
+refreshes the balance from your server when the wall closes.
 
 ### SwiftUI
 
-A SwiftUI app keeps the same `AppDelegate` and attaches it with
-`@UIApplicationDelegateAdaptor`, so the SDK is initialized and the player set at launch exactly
-as above:
+Configure in the `App` initializer, and show the wall with the `adgemOfferwall` modifier:
 
 ```swift
 @main
 struct MyApp: App {
-  @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-
-  var body: some Scene {
-    WindowGroup {
-      ContentView()
+    init() {
+        AdGem.configure(appId: "YOUR_APP_ID", listener: AdGemEvents.shared)
     }
-  }
+
+    var body: some Scene {
+        WindowGroup { ContentView() }
+    }
+}
+
+struct RewardsView: View {
+    let player: AdGemPlayerMetadata
+    @State private var showingOfferwall = false
+
+    var body: some View {
+        Button("Show Offerwall") { showingOfferwall = true }
+            .adgemOfferwall(isPresented: $showingOfferwall, player: player)
+    }
 }
 ```
 
-Views call `AdGem.showOfferwall()` from a `Button`. The sample stores the coin balance in
-`UserDefaults` and reads it with `@AppStorage`, so the balance on screen refreshes when a reward
-arrives.
+The wall opens when the binding turns `true`, and the SDK sets it back to `false` when the
+wall closes or cannot open.
 
 ### Objective-C
-
-The same API is available from Objective-C:
 
 ```objc
 @import AdGemSdk;
 
-AdGem.delegate = self;
-[AdGem initializeWithConfiguration:[[AdGemConfiguration alloc] initWithAppId:@"YOUR_APP_ID"]];
+[AdGem configureWithAppId:@"YOUR_APP_ID" listener:AdGemEvents.shared];
 
-AdGemPlayerMetadata *metaData = [[[[[[Builder alloc] initWithPlayerId:playerId]
+AdGemPlayerMetadata *player = [[[[[[AdGemPlayerMetadataBuilder alloc] initWithPlayerId:@"player-8f3a2c"]
     age:20]
     gender:AdGemGenderMale]
     level:5]
     build];
-[AdGem setPlayer:metaData];
+[AdGem prepareWithPlayer:player];
 
-[AdGem showOfferwall];
+[AdGem showOfferwallFrom:self player:player];
 ```
 
-## Upgrading from 2.x
+The listener implements `- (void)offerwallEvent:(AdGemEvent *)event`; see
+`Obj-C/AdGem-ObjC/AdGemEvents.m`.
 
-| 2.x | 3.x |
+## Upgrading from 3.x
+
+Follow the [migration guide](https://docs.adgem.com/docs/resources/migrations/ios-sdk-v3-migration).
+In short:
+
+| 3.x | 4.x |
 | --- | --- |
-| `AdGem.startSession(appId:usesStandardVideo:usesRewardedVideo:usesOfferwall:)` | `AdGem.initialize(configuration: AdGemConfiguration(appId:))`, then `AdGem.setPlayer(_:)` |
-| `AdGem.setPlayerMetaData(metaData:)` | `AdGem.setPlayer(_:)` |
-| `AdGemPlayerMetadata.Builder.initWithPlayerId(playerId:)` | `AdGemPlayerMetadata.Builder(playerId:)`; the setters drop their argument labels |
-| `adGemRewardUser(amount:)` | `offerwallRewardReceived(amount:)` |
-| `adGemOfferwallStartedLoading()` | `offerwallLoadingStarted()` |
-| `adGemOfferwallFinishedLoading()` | `offerwallLoadingFinished()` |
-| `adGemOfferwallFailedToLoad(error:)` | `offerwallLoadingFailed(error:)` |
-| `adGemOfferwallClosed()` | `offerwallClosed()` |
-| Standard and rewarded video, and their delegate methods | Removed |
+| `AdGem.initialize(configuration: AdGemConfiguration(appId:))` | `AdGem.configure(appId:listener:)` |
+| `AdGem.delegate` and the `AdGemDelegate` methods | One `AdGemEventListener`, passed to `configure` |
+| `AdGem.setPlayer(_:)`, once | The player passed to every `showOfferwall`; `AdGem.prepare(player:)` to warm the session |
+| `AdGem.showOfferwall()` | `AdGem.showOfferwall(from:player:)`, or `.adgemOfferwall(isPresented:player:)` in SwiftUI |
+| `offerwallRewardReceived(amount:)` | Removed: rewards are server postbacks |
+| Objective-C `Builder` | `AdGemPlayerMetadataBuilder` |
+
+Upgrading from 2.x? Follow the
+[2.x to 3.x guide](https://docs.adgem.com/docs/resources/migrations/ios-sdk-v2-to-v3) first.
 
 ## Features Demonstrated
 
-- Initializing the AdGem SDK and setting the player
-- Showing the offerwall
-- Rewarding the player and keeping the balance on screen up to date
-- The same integration in Swift (UIKit), SwiftUI and Objective-C
+- Configuring the AdGem SDK with a listener
+- Preparing the player's session at launch
+- Showing the offerwall from UIKit, SwiftUI and Objective-C
+- Reacting to the offerwall's events
 
 ## Requirements
 
 - iOS 15.0+
-- Xcode 16.0+
+- Xcode 26.0+
 - Swift 5.0+ (for the Swift and SwiftUI projects)
 
 ## Dependencies
