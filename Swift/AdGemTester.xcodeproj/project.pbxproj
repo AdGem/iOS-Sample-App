@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		471C97EED7158AD32FAB0071 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2951699812720BFF3A7FD2A /* SceneDelegate.swift */; };
 		F47CA8D453F8D5BA64D87ADC /* AdGem in Frameworks */ = {isa = PBXBuildFile; productRef = 8AE5AE4726DA5328671D4069 /* AdGem */; };
+		8E5A11C12F1C000100A1B2C3 /* AdGemEvents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E5A11C02F1C000100A1B2C3 /* AdGemEvents.swift */; };
 		FA06DAC4207E715A007CD076 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA06DAC3207E715A007CD076 /* AppDelegate.swift */; };
 		FA06DAC6207E715A007CD076 /* ViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA06DAC5207E715A007CD076 /* ViewController.swift */; };
 		FA06DAC9207E715A007CD076 /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = FA06DAC7207E715A007CD076 /* Main.storyboard */; };
@@ -34,6 +35,7 @@
 		960A79C7BDDFFD9CAFB3D2DC /* Pods-AdGemTester.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-AdGemTester.debug.xcconfig"; path = "Target Support Files/Pods-AdGemTester/Pods-AdGemTester.debug.xcconfig"; sourceTree = "<group>"; };
 		D2951699812720BFF3A7FD2A /* SceneDelegate.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		FA06DAC0207E715A007CD076 /* AdGemTester.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AdGemTester.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		8E5A11C02F1C000100A1B2C3 /* AdGemEvents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdGemEvents.swift; sourceTree = "<group>"; };
 		FA06DAC3207E715A007CD076 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		FA06DAC5207E715A007CD076 /* ViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewController.swift; sourceTree = "<group>"; };
 		FA06DAC8207E715A007CD076 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/Main.storyboard; sourceTree = "<group>"; };
@@ -92,6 +94,7 @@
 			isa = PBXGroup;
 			children = (
 				FA06DAC3207E715A007CD076 /* AppDelegate.swift */,
+				8E5A11C02F1C000100A1B2C3 /* AdGemEvents.swift */,
 				FA06DAC5207E715A007CD076 /* ViewController.swift */,
 				FA06DAC7207E715A007CD076 /* Main.storyboard */,
 				FA06DACA207E715C007CD076 /* Assets.xcassets */,
@@ -182,6 +185,7 @@
 			files = (
 				FA06DAC6207E715A007CD076 /* ViewController.swift in Sources */,
 				FA06DAC4207E715A007CD076 /* AppDelegate.swift in Sources */,
+				8E5A11C12F1C000100A1B2C3 /* AdGemEvents.swift in Sources */,
 				471C97EED7158AD32FAB0071 /* SceneDelegate.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -399,7 +403,7 @@
 			repositoryURL = "https://github.com/AdGem/ios-sdk-package";
 			requirement = {
 				kind = exactVersion;
-				version = "3.0.0";
+				version = "4.0.0";
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */

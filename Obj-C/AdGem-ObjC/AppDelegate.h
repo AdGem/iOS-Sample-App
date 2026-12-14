@@ -8,13 +8,13 @@
 
 #import <UIKit/UIKit.h>
 
-/// Posted whenever the stored coin balance changes so any visible screen can refresh.
-extern NSString * const AdGemCoinsUpdatedNotification;
+@class AdGemPlayerMetadata;
 
 @interface AppDelegate : UIResponder <UIApplicationDelegate>
 
 @property (strong, nonatomic) UIWindow *window;
 
+/// The player every show passes to the SDK.
+@property (class, nonatomic, readonly) AdGemPlayerMetadata *player;
 
 @end
-

@@ -268,7 +268,7 @@
 			repositoryURL = "https://github.com/AdGem/ios-sdk-package";
 			requirement = {
 				kind = exactVersion;
-				version = "3.0.0";
+				version = "4.0.0";
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */

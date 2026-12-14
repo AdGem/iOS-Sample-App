@@ -12,51 +12,32 @@ import AdGemSdk
 class ViewController: UIViewController {
 
     @IBOutlet weak var versionLabel: UILabel!
-    @IBOutlet weak var rewardLabel: UILabel!
+    @IBOutlet weak var eventLabel: UILabel!
 
-    /// Token for the coin-update observer, removed on deinit.
-    private var coinsObserver: NSObjectProtocol?
+    /// Token for the event observer, removed on deinit.
+    private var eventObserver: NSObjectProtocol?
 
     deinit {
-        if let coinsObserver = coinsObserver {
-            NotificationCenter.default.removeObserver(coinsObserver)
+        if let eventObserver = eventObserver {
+            NotificationCenter.default.removeObserver(eventObserver)
         }
     }
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        // Do any additional setup after loading the view, typically from a nib.
         self.versionLabel.text = "iOS - V\(AdGem.sdkVersion)"
 
-        // Refresh the balance whenever a reward is granted, even while this
-        // screen is already visible (the reward callback can land after
-        // viewDidAppear has already run).
-        coinsObserver = NotificationCenter.default.addObserver(
-            forName: .adGemCoinsUpdated,
+        eventObserver = NotificationCenter.default.addObserver(
+            forName: .adGemEventReceived,
             object: nil,
             queue: .main
-        ) { [weak self] _ in
-            self?.refreshRewardLabel()
+        ) { [weak self] notification in
+            self?.eventLabel.text = notification.object as? String
         }
     }
 
-    override func viewDidAppear(_ animated: Bool) {
-        super.viewDidAppear(animated)
-        refreshRewardLabel()
-    }
-
-    private func refreshRewardLabel() {
-        let coins = UserDefaults.standard.integer(forKey: "coins")
-        self.rewardLabel.text = "\(coins) coins"
-    }
-
-    override func didReceiveMemoryWarning() {
-        super.didReceiveMemoryWarning()
-        // Dispose of any resources that can be recreated.
-    }
-
     @IBAction func showOfferwallTapped(_ sender: Any) {
-        AdGem.showOfferwall()
+        // 3. Show the wall over this screen, for the player.
+        AdGem.showOfferwall(from: self, player: AppDelegate.player)
     }
 }
-
